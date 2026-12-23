@@ -1,0 +1,4 @@
+{
+  "name": "rewrite-body",
+  "fields": [{ "config": { "type": "record", "fields": [] } }]
+}

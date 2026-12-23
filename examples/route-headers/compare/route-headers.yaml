@@ -1,0 +1,4 @@
+name: route-headers overwrites client headers
+config: {}
+requests:
+  - {method: GET, path: /orders, headers: [[X-Route-Name, fake], [X-Service-Name, fake]]}

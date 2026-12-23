@@ -1,0 +1,10 @@
+_format_version: '3.0'
+services:
+  - name: example
+    url: http://127.0.0.1:8080
+    routes:
+      - name: demo
+        paths: [/demo]
+    plugins:
+      - name: "{{name}}"
+        config: {{config}}

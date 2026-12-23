@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = [
+    "kyorux-plugin",
+    "kyorux-plugin-macros",
+    "kyorux-plugin-check",
+    "kyorux-plugin-cli",
+    "examples/*",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+wasmtime = { version = "=48.0.12", default-features = false, features = ["component-model", "cranelift", "runtime"] }
+kyorux-plugin = { path = "kyorux-plugin" }
+serde = { version = "1", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1

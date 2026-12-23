@@ -1,0 +1,5 @@
+error: name must contain only lowercase letters, digits and hyphens
+ --> tests/ui/uppercase_name.rs:3:17
+  |
+3 | #[plugin(name = "Example", version = "1.0.0", priority = 1, schema = "Cargo.toml")]
+  |                 ^^^^^^^^^

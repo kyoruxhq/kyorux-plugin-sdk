@@ -1,0 +1,21 @@
+{
+  "name": "check-key",
+  "fields": [
+    {
+      "config": {
+        "type": "record",
+        "fields": [
+          { "header": { "type": "string", "default": "x-api-key" } },
+          {
+            "keys": {
+              "type": "array",
+              "required": true,
+              "encrypted": true,
+              "elements": { "type": "string", "referenceable": true }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+use kyorux_plugin::prelude::*;
+
+mod config;
+use config::Config;
+
+pub struct Guard {
+    header: String,
+}
+
+#[plugin(
+    name = "{{name}}",
+    version = "0.1.0",
+    priority = 1000,
+    schema = "schema.json"
+)]
+impl Plugin for Guard {
+    type Config = Config;
+
+    fn new({{config}}: Config) -> Result<Self, ConfigError> {
+        Ok(Self {
+            header: {{header}},
+        })
+    }
+
+    fn access(&self, ctx: &mut Ctx) -> Result<Flow> {
+        match ctx.request().header(&self.header) {
+            Ok(Some(value)) if !value.is_empty() => Ok(Flow::Continue),
+            _ => Ok(Flow::exit(401, "Missing header")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kyorux_plugin::TestCtx;
+
+    fn guard() -> Guard {
+        {{test_guard}}
+    }
+
+    #[test]
+    fn rejects_missing_header() {
+        let mut ctx = TestCtx::new([]);
+        assert_eq!(
+            guard().access(&mut ctx).unwrap(),
+            Flow::exit(401, "Missing header")
+        );
+    }
+
+    #[test]
+    fn accepts_configured_header() {
+        let mut ctx = TestCtx::new([("X-Example", "present")]);
+        assert_eq!(guard().access(&mut ctx).unwrap(), Flow::Continue);
+    }
+}

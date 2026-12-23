@@ -1,0 +1,7 @@
+name: block-failures counts failed requests
+config: {failures: 2, window_seconds: 60}
+upstream: {status: 401, body: rejected}
+requests:
+  - {method: GET, path: /one}
+  - {method: GET, path: /two, wait_ms: 100}
+  - {method: GET, path: /blocked, wait_ms: 100}

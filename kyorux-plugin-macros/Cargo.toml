@@ -1,0 +1,18 @@
+[package]
+name = "kyorux-plugin-macros"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+kyorux-plugin-check = { path = "../kyorux-plugin-check" }
+quote = "1"
+syn = { version = "2", features = ["full"] }
+
+[lints.rust]
+unsafe_code = "forbid"
