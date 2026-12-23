@@ -1,0 +1,37 @@
+[package]
+name = "kyorux-plugin-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "kyorux-plugin"
+path = "src/main.rs"
+
+[dependencies]
+kyorux-plugin-check = { path = "../kyorux-plugin-check", features = ["component"] }
+# Only argument parsing, usage diagnostics and help are needed.
+clap = { version = "4", default-features = false, features = ["derive", "std", "help", "usage", "error-context"] }
+serde_json = "1"
+# Persist a checked file atomically, including when replacing it on Windows.
+tempfile = "3"
+# Resolve the exact WIT imports and execute describe() under the shared limits.
+wasmtime.workspace = true
+wit-component = "0.247"
+# Strict case files and binary request bodies.
+serde.workspace = true
+serde_norway = "0.9"
+base64 = "0.22"
+# Preserve literal HTTP/1 targets and duplicate headers, including on stub servers.
+http = "1"
+httparse = "1"
+anyhow = "1"
+# Run loopback fixtures and handle Ctrl-C while waiting on sockets.
+tokio = { version = "1", features = ["rt", "net", "time", "io-util", "signal", "macros"] }
+# Independent container identities and execution challenges.
+getrandom = { version = "0.4", features = ["std"] }

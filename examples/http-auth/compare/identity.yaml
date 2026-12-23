@@ -1,0 +1,31 @@
+name: http-auth identity
+config: {url: "${stubs.identity}/verify"}
+consumers:
+  - id: 64c04032-c1a0-4b6a-9968-f92c9a9816f9
+    username: alice
+    custom_id: staff
+stubs:
+  - name: identity
+    port: 0
+    responses:
+      - body: '{"consumer":"alice"}'
+      - status: 401
+      - status: 403
+      - status: 500
+      - body: 'invalid'
+      - body: '{"consumer":"unknown"}'
+      - disconnect: true
+requests:
+  - {method: GET, path: /missing}
+  - {method: GET, path: /empty, headers: [[Authorization, ""]]}
+  - {method: GET, path: /ambiguous, headers: [[Authorization, first], [authorization, second]]}
+  - method: POST
+    path: /success
+    headers: [[Authorization, Bearer example], [X-Test, one], [x-test, two]]
+    body: hello
+  - {method: GET, path: /invalid, headers: [[Authorization, invalid]]}
+  - {method: GET, path: /forbidden, headers: [[Authorization, forbidden]]}
+  - {method: GET, path: /failure, headers: [[Authorization, failure]]}
+  - {method: GET, path: /malformed, headers: [[Authorization, malformed]]}
+  - {method: GET, path: /unknown, headers: [[Authorization, unknown]]}
+  - {method: GET, path: /down, headers: [[Authorization, down]]}

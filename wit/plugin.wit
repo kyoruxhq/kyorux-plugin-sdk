@@ -1,0 +1,246 @@
+// A 0.x contract can change in a gateway update. Rebuild plugins with the
+// SDK for the new gateway when its contract changes.
+package kyorux:plugin@0.1.0;
+
+interface types {
+    record config-error {
+        path: string,
+        message: string,
+    }
+
+    variant read {
+        header(string),
+        method,
+        path,
+        raw-path,
+        client-ip,
+        body,
+        query,
+        scheme,
+        host,
+        route-id,
+        route-name,
+        service-id,
+        service-name,
+        request-id,
+    }
+
+    enum target { upstream, response }
+    // Header values are raw bytes, validated by the host.
+    variant action { set(list<u8>), add(list<u8>), clear }
+    record header-change {
+        target: target,
+        name: string,
+        action: action,
+    }
+
+    // Access accepts every change. Header-filter accepts response headers
+    // and response-status only. Body-filter accepts no changes (return the
+    // replacement chunk separately). Log is read-only. The host rejects a
+    // disallowed change with an error naming the change and phase.
+    variant change {
+        header(header-change),
+        upstream-method(string),
+        upstream-path(string),
+        // Raw query without '?'. An empty string clears the query.
+        upstream-query(string),
+        upstream-body(list<u8>),
+        response-status(u16),
+    }
+
+    record plan {
+        // Access reads in wire order. A header read selects the first value.
+        reads: list<read>,
+        // Up to 63 changes, validated by the host at load time.
+        rules: list<change>,
+    }
+
+    record info {
+        contract: string,
+        name: string,
+        version: string,
+        priority: s32,
+        schema: string,
+        plan: plan,
+    }
+
+    // One little-endian u32 length and that many bytes per read.
+    // 0xffffffff means absent. Header values and bodies are raw bytes.
+    // Other fields are UTF-8. Inline words use little-endian byte order
+    // with zero padding to 64 bytes.
+    variant snapshot {
+        inline(tuple<u64, u64, u64, u64, u64, u64, u64, u64>),
+        packed(list<u8>),
+    }
+
+    // Validate the entire batch before applying anything. Apply set bits
+    // in ascending rule order, followed by the explicit changes in order.
+    // Per expanded batch, allow at most 64 changes including mask bits,
+    // 64 KiB of header names, values and other text and 1 MiB of body
+    // bytes in total. Apply the same limits to static rules at load time.
+    record batch {
+        mask: u64,
+        changes: list<change>,
+    }
+
+    // The host rejects bodies over 1 MiB per buffered request read (including
+    // snapshots), local response or individual input/output filter chunk.
+    // Never truncate.
+    record response {
+        status: u16,
+        headers: list<tuple<string, list<u8>>>,
+        body: list<u8>,
+    }
+    /// On exit the host drops upstream changes, keeps response header
+    /// changes and uses the exit status in place of any recorded status.
+    variant flow { %continue, exit(response) }
+    // What an access call decided when one word cannot say it.
+    record outcome {
+        // Repeats the ID that access returned. Each ID is greater than the
+        // earlier ones of the same instance, so that the host can refuse an
+        // outcome left over from another request.
+        id: u64,
+        // An error fails the request like a trap.
+        %result: result<tuple<batch, flow>, string>,
+    }
+    record log-info {
+        status: u16,
+        elapsed-ms: u64,
+    }
+}
+
+// Both header interfaces match names case-insensitively. Return the first
+// value or all values in arrival order, preserving the original bytes even
+// for invalid UTF-8. Only missing headers yield none or an empty list.
+// The SDK reports a UTF-8 error for an undecodable selected value.
+//
+// Imports operate on the host's current invocation. New capabilities
+// (consumers, counters, outbound HTTP) get separate imported interfaces.
+// Authentication can be staged by the host until access succeeds.
+interface request {
+    header: func(name: string) -> option<list<u8>>;
+    headers: func(name: string) -> list<list<u8>>;
+    method: func() -> string;
+    // Normalized as in kong.request.get_path(). Neither includes the query.
+    path: func() -> string;
+    raw-path: func() -> string;
+    all-headers: func() -> list<tuple<string, list<u8>>>;
+    port: func() -> u16;
+    http-version: func() -> string;
+    uri-captures: func() -> list<tuple<string, string>>;
+    // Raw query without '?'. None if there is no query.
+    query: func() -> option<string>;
+    scheme: func() -> string;
+    host: func() -> string;
+    client-ip: func() -> string;
+    body: func() -> option<list<u8>>;
+    // Unmatched entities and unnamed entities have no corresponding value.
+    route-id: func() -> option<string>;
+    route-name: func() -> option<string>;
+    service-id: func() -> option<string>;
+    service-name: func() -> option<string>;
+    request-id: func() -> string;
+}
+
+// Available in header-filter, body-filter and log only. Reads see the
+// response at phase entry, before this invocation's batch is applied.
+interface response {
+    all-headers: func() -> list<tuple<string, list<u8>>>;
+    status: func() -> u16;
+    header: func(name: string) -> option<list<u8>>;
+    headers: func(name: string) -> list<list<u8>>;
+}
+
+interface consumers {
+    variant consumer-key { id(string), username(string), custom-id(string) }
+    record consumer {
+        id: string,
+        username: option<string>,
+        custom-id: option<string>,
+        tags: list<string>,
+    }
+    current: func() -> option<consumer>;
+    lookup: func(key: consumer-key) -> option<consumer>;
+    // Staged until access returns continue. Only an existing consumer ID is accepted.
+    authenticate: func(id: string) -> result<_, string>;
+    clear-identity-headers: func() -> result<_, string>;
+}
+
+interface counters {
+    // Per node, lost on restart. TTL in milliseconds, zero means no expiry.
+    // An existing counter retains its original expiry.
+    incr: func(name: string, key: string, by: s64, ttl-ms: u64) -> result<s64, string>;
+    get: func(name: string, key: string) -> result<option<s64>, string>;
+}
+
+interface http {
+    record response {
+        status: u16,
+        // HTTP header values can contain opaque bytes.
+        headers: list<tuple<string, list<u8>>>,
+        body: list<u8>,
+    }
+    record request {
+        method: string,
+        url: string,
+        headers: list<tuple<string, list<u8>>>,
+        body: list<u8>,
+    }
+    enum http-error { unavailable, refused, invalid, timeout, too-large, call-limit, failed }
+    // Access only. Redirects are returned to the caller. Bodies limited to 1 MiB.
+    send: func(request: request) -> result<response, http-error>;
+}
+
+interface runtime {
+    enum level { debug, info, warn, error }
+    write: func(severity: level, message: string);
+    // Unix milliseconds. No WASI clock or timer.
+    now: func() -> u64;
+    // Private to this configured plugin for this request. Initially empty.
+    state: func() -> list<u8>;
+    set-state: func(data: list<u8>) -> result<_, string>;
+}
+
+world context {
+    import runtime;
+    import types;
+    import request;
+    import response;
+    import consumers;
+    import counters;
+    import http;
+}
+
+world plugin {
+    include context;
+    use types.{info, config-error, snapshot, batch, outcome, log-info};
+
+    export describe: func() -> info;
+    // Host rejects configure JSON over 1 MiB of UTF-8 before calling.
+    export configure: func(json: string) -> result<_, list<config-error>>;
+
+    // Select only the features whose phases the author implements.
+    //
+    // Access returns one word, which covers most requests at little cost.
+    // Bit 63 clear: continue. Bits 0 to 62 select static rules like
+    // batch.mask, and there are no explicit changes.
+    // Bit 63 set: bits 0 to 62 are the ID of an outcome with explicit
+    // changes, an exit or an error. The host calls access-outcome once,
+    // directly afterwards and within the same CPU budget, and applies
+    // nothing before it has validated the answer. It fails the request and
+    // discards the instance when there is no outcome, when its ID differs
+    // or is not new, and when it only repeats what a clear bit can say.
+    @unstable(feature = access)
+    export access: func(data: snapshot) -> u64;
+    @unstable(feature = access)
+    export access-outcome: func() -> option<outcome>;
+
+    @unstable(feature = header-filter)
+    export header-filter: func() -> result<batch, string>;
+
+    @unstable(feature = body-filter)
+    export body-filter: func(chunk: list<u8>, eof: bool) -> result<tuple<batch, option<list<u8>>>, string>;
+
+    @unstable(feature = log)
+    export log: func(details: log-info);
+}

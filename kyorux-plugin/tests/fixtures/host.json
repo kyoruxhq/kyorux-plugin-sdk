@@ -1,0 +1,1 @@
+{"name":"host-fixture","fields":[{"config":{"type":"record","fields":[{"url":{"type":"string"}},{"secret":{"type":"string","referenceable":true}}]}}]}

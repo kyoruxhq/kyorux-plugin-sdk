@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=./case.schema.json
+name: {{name}} header check
+config: {{config}}
+requests:
+  - {method: GET, path: /demo}
+  - method: GET
+    path: /demo
+    headers: [[x-api-key, example]]

@@ -1,0 +1,7 @@
+name: check-key accepts one valid key
+config: {keys: [good]}
+requests:
+  - {method: GET, path: /missing}
+  - {method: GET, path: /wrong, headers: [[x-api-key, wrong]]}
+  - {method: GET, path: /valid, headers: [[x-api-key, good]]}
+  - {method: GET, path: /duplicate, headers: [[x-api-key, good], [x-api-key, wrong]]}

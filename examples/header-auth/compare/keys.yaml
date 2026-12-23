@@ -1,0 +1,20 @@
+name: header-auth keys
+config: {keys: [good, alternate]}
+upstream:
+  status: 201
+  headers: [[X-Many, first], [X-Many, second]]
+  body: accepted
+requests:
+  - method: POST
+    path: /check?x=%2F&x=
+    headers: [[ApiKey, good], [X-Repeat, one], [x-repeat, two]]
+    body_base64: AP8=
+  - {method: GET, path: /missing}
+  - {method: GET, path: /wrong, headers: [[apikey, wrong]]}
+  - {method: GET, path: /empty, headers: [[apikey, ""]]}
+  - method: GET
+    path: /repeated
+    headers: [[apikey, alternate], [APIKEY, wrong]]
+  - method: GET
+    path: /reversed
+    headers: [[apikey, wrong], [APIKEY, good]]

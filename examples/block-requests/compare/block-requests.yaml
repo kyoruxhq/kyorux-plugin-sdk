@@ -1,0 +1,14 @@
+name: block-requests normalized paths
+config: {methods: [DELETE], paths: [/admin, /café]}
+requests:
+  - {method: GET, path: /admin}
+  - {method: GET, path: /administrator}
+  - {method: DELETE, path: /orders}
+  - {method: GET, path: /%61dmin}
+  - {method: GET, path: /a/../admin}
+  - {method: GET, path: /a/%2e%2E/admin}
+  - {method: GET, path: //admin//users}
+  - {method: GET, path: /admin%2fusers}
+  - {method: GET, path: /caf%C3%A9}
+  - {method: GET, path: /admin/./users}
+  - {method: GET, path: /users/a%40b.com}

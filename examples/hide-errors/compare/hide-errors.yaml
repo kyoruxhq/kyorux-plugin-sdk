@@ -1,0 +1,5 @@
+name: hide-errors replaces server error
+config: {message: Sorry}
+upstream: {status: 502, headers: [[ETag, old]], body: private}
+requests:
+  - {method: GET, path: /error}

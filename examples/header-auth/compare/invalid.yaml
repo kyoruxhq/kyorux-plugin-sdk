@@ -1,0 +1,4 @@
+name: header-auth missing keys
+config: {}
+probe_config: {keys: [test]}
+requests: [{method: GET, path: /probe}]

@@ -1,0 +1,6 @@
+name: limit-clients limits per client
+config: {limit: 2}
+requests:
+  - {method: GET, path: /one}
+  - {method: GET, path: /two}
+  - {method: GET, path: /three}

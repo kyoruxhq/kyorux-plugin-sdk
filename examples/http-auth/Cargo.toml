@@ -1,0 +1,18 @@
+[package]
+name = "http-auth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kyorux-plugin.workspace = true
+serde.workspace = true
+serde_json = "1"
+
+[lints]
+workspace = true

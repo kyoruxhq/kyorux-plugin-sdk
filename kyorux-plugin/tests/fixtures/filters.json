@@ -1,0 +1,4 @@
+{
+  "name": "filters",
+  "fields": [{ "config": { "type": "record", "fields": [] } }]
+}

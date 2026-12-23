@@ -1,0 +1,13 @@
+{
+  "name": "{{name}}",
+  "fields": [
+    {
+      "config": {
+        "type": "record",
+        "fields": [
+          { "header": { "type": "string", "default": "x-api-key" } }
+        ]
+      }
+    }
+  ]
+}
